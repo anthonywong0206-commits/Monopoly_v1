@@ -2,7 +2,7 @@
 <html lang="zh-Hant-HK">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#143c3b"><title>港都置業 V1.6｜香港物業桌遊</title>
+<meta name="theme-color" content="#143c3b"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><title>港都置業 V1.7｜香港物業桌遊</title>
 <style>
 :root{--ink:#172e36;--cream:#fbf3d8;--paper:#f4e9cf;--mint:#cde3cd;--green:#153e3d;--green2:#205650;--red:#b54531;--gold:#d2aa52;--shadow:0 4px 10px #071f2238;--line:#203b3d;--barH:52px;--footH:118px;font-family:"Noto Serif TC","PMingLiU","Songti TC","Microsoft JhengHei",serif;color:var(--ink)}
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--green);overscroll-behavior:none}button,input,select{font:inherit}button{cursor:pointer;color:inherit;touch-action:manipulation}button:disabled{cursor:default;opacity:.55}button:focus-visible{outline:3px solid #e29a43;outline-offset:2px}.app{height:100dvh;display:grid;grid-template-rows:var(--barH) 1fr var(--footH);position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#347568 0%,#164441 48%,#123633 100%)}.app:before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(42deg,transparent 0 5px,#ffffff05 5px 6px,transparent 6px 11px);opacity:.36}
@@ -216,48 +216,56 @@
 .unassigned-token{display:grid;place-items:center;width:28px;height:28px;flex:none;font-size:16px;font-weight:900;border:1px dashed #b1a471;border-bottom:3px solid var(--pc);border-radius:4px;color:#8c815c;background:#f3ead0}
 .unassigned-name-token{background:radial-gradient(ellipse,#fff8e2,#e7dbb8);border:1px dashed #ac9c78;border-bottom:3px solid var(--pc)}
 @media(max-height:520px) and (orientation:landscape){.unassigned-token{width:22px;height:22px;font-size:12px}}
-/* V1.6 — hardware-safe screen frame (iPhone notch, rounded corners, Home indicator).
-   The game occupies the safe frame, not the physical edge of the display.
-   Cards can still rise out of the footer, but cannot draw into unsafe margins. */
+/* V1.7 – full-bleed board and chrome. Only interactive content is inset.
+   On iOS, native safe-area values protect controls without shrinking the game surface. */
 :root{
  --safe-top:env(safe-area-inset-top,0px);
  --safe-right:env(safe-area-inset-right,0px);
  --safe-bottom:env(safe-area-inset-bottom,0px);
  --safe-left:env(safe-area-inset-left,0px);
- --board-gutter:0px;
 }
 html{height:100%;width:100%;background:#103936}
 body{position:relative;height:100vh;height:100dvh;width:100%;background:#103936}
 .app{
- position:absolute;
- inset:var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
- width:auto;height:auto;margin:0;min-width:0;min-height:0;
- grid-template-rows:var(--barH) minmax(0,1fr) var(--footH);
- overflow:hidden;
+ position:absolute;inset:0;width:100%;height:100%;margin:0;min-width:0;min-height:0;
+ grid-template-rows:calc(var(--barH) + var(--safe-top)) minmax(0,1fr) calc(var(--footH) + var(--safe-bottom));
+ overflow:hidden;border-radius:0;
 }
-.topbar,.stage,.footer{min-width:0;min-height:0}
-.stage{width:100%;height:100%}
-.overlay{padding:8px;overflow:hidden}
+.topbar,.stage,.footer{min-width:0;min-height:0;min-inline-size:0}
+.topbar{
+ padding:calc(4px + var(--safe-top)) calc(9px + var(--safe-right)) 4px calc(9px + var(--safe-left));
+}
+.stage{
+ width:100%;height:100%;overflow:hidden;
+ background:linear-gradient(0deg,#143b3975,#143b3952),var(--harbour) center/cover no-repeat;
+}
+.stage-safe-probe{position:absolute;inset:0 var(--safe-right) 0 var(--safe-left);visibility:hidden;pointer-events:none}
+.footer{
+ height:calc(var(--footH) + var(--safe-bottom));
+ padding:3px calc(7px + var(--safe-right)) var(--safe-bottom) calc(7px + var(--safe-left));
+}
+.overlay{padding:calc(8px + var(--safe-top)) calc(8px + var(--safe-right)) calc(8px + var(--safe-bottom)) calc(8px + var(--safe-left));overflow:hidden}
 .modal{max-width:min(100%,520px);max-height:100%;min-height:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .modal.wide{max-width:min(100%,790px)}
 .modal.setup{max-width:min(100%,880px);max-height:100%}
 .compact-turn{display:none}
 .asset-fx{left:0;top:0}
+.toast{bottom:calc(var(--footH) + var(--safe-bottom) + 8px);max-width:min(86vw,calc(100% - var(--safe-left) - var(--safe-right) - 12px))}
+.turn-float{left:calc(12px + var(--safe-left))}
+.log-float{right:calc(12px + var(--safe-right))}
 @media(max-width:1100px) and (max-height:600px) and (orientation:landscape){
  :root{
-  /* A short optical buffer protects corners even if an embedded browser reports zero. */
-  --safe-left:max(13px,calc(env(safe-area-inset-left,0px) + 5px));
-  --safe-right:max(13px,calc(env(safe-area-inset-right,0px) + 5px));
-  --safe-top:max(6px,calc(env(safe-area-inset-top,0px) + 4px));
-  --safe-bottom:max(9px,calc(env(safe-area-inset-bottom,0px) + 5px));
-  --board-gutter:5px;
+  --safe-left:max(7px,env(safe-area-inset-left,0px));
+  --safe-right:max(7px,env(safe-area-inset-right,0px));
+  --safe-top:max(3px,env(safe-area-inset-top,0px));
+  --safe-bottom:max(5px,env(safe-area-inset-bottom,0px));
   --barH:52px;
  }
- .app{border-radius:7px}
  .topbar{
   display:grid;grid-template-columns:auto auto auto minmax(0,1fr) auto;
   grid-template-rows:minmax(0,1fr) 14px;
-  column-gap:5px;row-gap:0;padding:3px 5px 2px;
+  column-gap:5px;row-gap:0;
+  padding:calc(3px + var(--safe-top)) calc(5px + var(--safe-right)) 2px calc(5px + var(--safe-left));
  }
  .topbar .brand{gap:3px}
  .topbar .brand-mark{display:none}
@@ -268,38 +276,37 @@ body{position:relative;height:100vh;height:100dvh;width:100%;background:#103936}
  .topbar .players{height:100%;min-height:0;min-width:0;gap:4px}
  .topbar .player{min-width:66px;max-height:100%;padding:2px 4px;gap:3px}
  .topbar .player .avatar{width:21px;height:21px}
- .topbar .player .pname,.topbar .player .money{font-size:10px;line-height:1.05}
+ .topbar .player .pmeta{display:flex;flex-direction:column;justify-content:center;gap:1px;line-height:1}
+ .topbar .player .pmeta br{display:none}
+ .topbar .player .pname,.topbar .player .money{display:block;font-size:10px;line-height:1.08}
  .compact-turn{display:block;grid-column:1/-1;min-width:0;text-align:center;
   color:#244843;font-size:10px;line-height:14px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
   background:#efead0;border-radius:3px;letter-spacing:.15px
  }
- /* No floating labels over the board's edge properties on compact screens. */
  .stage .turn-float,.stage .log-float{display:none}
- .footer{padding-left:4px;padding-right:4px}
+ .footer{padding:2px calc(4px + var(--safe-right)) var(--safe-bottom) calc(4px + var(--safe-left))}
  .dice-area{width:clamp(72px,11vw,88px);padding-bottom:5px}
  #rollBtn{min-height:25px}
  .hand-list{padding-inline:clamp(16px,2.7vw,28px)}
  .bills{padding-inline:5px}
- .overlay{padding:5px}
+ .overlay{padding:calc(5px + var(--safe-top)) calc(5px + var(--safe-right)) calc(5px + var(--safe-bottom)) calc(5px + var(--safe-left))}
  .modal,.modal.setup{max-height:100%}
- .toast{max-width:94%}
 }
 @media(max-width:600px) and (orientation:portrait){
  :root{
-  --safe-left:max(5px,env(safe-area-inset-left,0px));
-  --safe-right:max(5px,env(safe-area-inset-right,0px));
-  --safe-top:max(5px,calc(env(safe-area-inset-top,0px) + 3px));
-  --safe-bottom:max(8px,calc(env(safe-area-inset-bottom,0px) + 4px));
-  --board-gutter:4px;
+  --safe-left:max(3px,env(safe-area-inset-left,0px));
+  --safe-right:max(3px,env(safe-area-inset-right,0px));
+  --safe-top:max(3px,env(safe-area-inset-top,0px));
+  --safe-bottom:max(5px,env(safe-area-inset-bottom,0px));
  }
- .app{border-radius:5px}
- .overlay{padding:5px}
+ .topbar{padding:calc(2px + var(--safe-top)) calc(4px + var(--safe-right)) 2px calc(4px + var(--safe-left))}
+ .footer{padding:3px calc(3px + var(--safe-right)) var(--safe-bottom) calc(3px + var(--safe-left))}
+ .overlay{padding:calc(5px + var(--safe-top)) calc(5px + var(--safe-right)) calc(5px + var(--safe-bottom)) calc(5px + var(--safe-left))}
  .modal,.modal.setup{max-height:100%}
- .toast{max-width:94%}
 }
 @media(max-height:360px) and (orientation:landscape){
  :root{--barH:46px;--footH:clamp(58px,18.6dvh,67px)}
- .topbar{grid-template-rows:minmax(0,1fr) 12px;padding-top:2px}
+ .topbar{grid-template-rows:minmax(0,1fr) 12px;padding-top:calc(2px + var(--safe-top))}
  .topbar .round-btn,.topbar .zoom-btn{width:27px;height:27px;font-size:16px}
  .compact-turn{line-height:12px;font-size:9px}
  #rollBtn{min-height:22px;padding:3px 5px}
@@ -319,6 +326,7 @@ body{position:relative;height:100vh;height:100dvh;width:100%;background:#103936}
 <div class="compact-turn" id="compactTurn" aria-hidden="true">等待開始遊戲</div>
 </header>
 <main class="stage" id="stage" aria-label="可滑動及縮放的棋盤">
+<div class="stage-safe-probe" id="stageSafe" aria-hidden="true"></div>
 <div class="board" id="board" aria-label="40 格香港物業棋盤"></div>
 <div class="turn-float" id="turnFloat"><div class="turn-panel"><div class="turn-kicker" id="turnKicker">目前回合</div><div class="turn-name" id="turnName">玩家 1</div><div class="turn-info" id="turnInfo">輪到你擲骰子。</div></div></div>
 <div class="log-float" id="logFloat" aria-live="polite"></div><div class="stage-hint" id="stageHint">滑動棋盤 · 雙指縮放 · ⌖ 完整棋盤</div>
@@ -532,7 +540,7 @@ function initAssetInteraction(){
 }
 function flyAsset(el,from,to){
   if(!from||!to||!el.animate||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-  const safe=$('app').getBoundingClientRect();const clampX=x=>Math.max(safe.left+45,Math.min(safe.right-45,x)),clampY=y=>Math.max(safe.top+40,Math.min(safe.bottom-35,y));
+  const safe=$('stageSafe').getBoundingClientRect(),app=$('app').getBoundingClientRect();const clampX=x=>Math.max(safe.left+45,Math.min(safe.right-45,x)),clampY=y=>Math.max(app.top+40,Math.min(app.bottom-35,y));
   const xy=r=>[clampX(r.left+r.width/2),clampY(r.top+r.height/2)];
   let [x,y]=xy(from),[tx,ty]=xy(to);
   document.body.appendChild(el);let w=el.offsetWidth/2,h=el.offsetHeight/2;
@@ -623,28 +631,32 @@ function scheduleAI(){clearTimeout(timerAI);if(!game||!current()?.ai||busy||!['r
 function finish(){clearTimeout(timerAI);phase='gameover';busy=false;log('遊戲結束！以總資產計算排名。');renderAll();save();showWinner()}
 function rollButton(){if(!game||current()?.ai||busy)return;if(phase==='roll')roll();else if(phase==='end')endTurn();else if(phase==='decision'&&pendingTile!==null)notify('請先完成購買決定')}
 /* Camera bounds use the measured safe stage, never the physical screen. */
+/* Board covers the actual screen, while the safe probe is used for overview
+   and to expose edge tiles near a hardware notch when necessary. */
 function stageFrame(){
- const el=$('stage'),r=el.getBoundingClientRect();
- let gutter=parseFloat(getComputedStyle(el).getPropertyValue('--board-gutter'))||0;
- gutter=Math.max(0,Math.min(gutter,(Math.min(r.width,r.height)-16)/2));
- return {width:r.width,height:r.height,gutter,innerW:Math.max(1,r.width-2*gutter),innerH:Math.max(1,r.height-2*gutter)};
+ const r=$('stage').getBoundingClientRect(),probe=$('stageSafe')?.getBoundingClientRect()||r;
+ const left=Math.max(0,Math.min(r.width*.25,probe.left-r.left)),right=Math.max(0,Math.min(r.width*.25,r.right-probe.right));
+ return {width:r.width,height:r.height,safeL:left,safeR:right,safeW:Math.max(1,r.width-left-right),safeCenter:(left+r.width-right)/2,landscape:window.innerWidth>window.innerHeight};
 }
-function coverScale(){const f=stageFrame();return Math.max(f.innerW/1000,f.innerH/1000)}
+function coverScale(){const f=stageFrame();return Math.max(f.width/1000,f.height/1000)}
 function maxCameraScale(){return Math.max(camera.fit*3.2,1.5,coverScale()*1.65)}
 function clampCamera(){
- const f=stageFrame(),size=1000*camera.scale,g=f.gutter;
- if(size<=f.innerW)camera.x=(f.width-size)/2;else camera.x=Math.max(f.width-g-size,Math.min(g,camera.x));
- if(size<=f.innerH)camera.y=(f.height-size)/2;else camera.y=Math.max(f.height-g-size,Math.min(g,camera.y));
+ const f=stageFrame(),size=1000*camera.scale;
+ // Permit deliberate panning into the safe inset, so neither board edge
+ // becomes permanently inaccessible. The stage behind is illustrated.
+ if(size<=f.safeW)camera.x=f.safeCenter-size/2;
+ else camera.x=Math.max(f.width-f.safeR-size,Math.min(f.safeL,camera.x));
+ if(size<=f.height)camera.y=(f.height-size)/2;else camera.y=Math.max(f.height-size,Math.min(0,camera.y));
 }
 function applyCamera(){
  clampCamera();$('board').classList.toggle('following-token',phase==='moving'&&pointerMap.size===0);$('board').style.transform='translate('+camera.x+'px,'+camera.y+'px) scale('+camera.scale+')';
  $('stage').classList.toggle('zoomed',camera.scale>camera.fit*1.15);$('zoomOut').disabled=camera.scale<=camera.fit*.99;$('zoomIn').disabled=camera.scale>=maxCameraScale()-.01;
- let full=camera.scale<=camera.fit*1.08,b=$('recenter');b.title=full?'填滿安全棋盤視窗':'查看完整四角棋盤';b.setAttribute('aria-label',b.title);b.textContent=full?'⛶':'⌖';
+ let full=camera.scale<=camera.fit*1.08,b=$('recenter');b.title=full?'全幅棋盤':'查看完整四角棋盤';b.setAttribute('aria-label',b.title);b.textContent=full?'⛶':'⌖';
 }
-function fitScale(f){return Math.max(.01,Math.min((f.innerW-10)/1000,(f.innerH-10)/1000))}
+function fitScale(f){return Math.max(.01,Math.min((f.safeW-10)/1000,(f.height-10)/1000))}
 function fitBoard(keep=false){
  const f=stageFrame();camera.fit=fitScale(f);
- if(!keep){camera.scale=camera.fit;camera.x=(f.width-1000*camera.scale)/2;camera.y=(f.height-1000*camera.scale)/2;camera.mode='overview'}
+ if(!keep){camera.scale=camera.fit;camera.x=f.safeCenter-500*camera.scale;camera.y=(f.height-1000*camera.scale)/2;camera.mode='overview'}
  else camera.scale=Math.max(camera.fit,Math.min(camera.scale,maxCameraScale()));
  camera.frame=f;applyCamera();
 }
@@ -657,14 +669,18 @@ function initialCamera(){
 }
 function refreshSafeCamera(){
  const f=stageFrame(),old=camera.frame;if(f.width<16||f.height<16)return;
- if(old&&Math.abs(old.width-f.width)<.5&&Math.abs(old.height-f.height)<.5&&old.gutter===f.gutter)return;
- let worldX=old?(old.width/2-camera.x)/camera.scale:500,worldY=old?(old.height/2-camera.y)/camera.scale:500;
+ if(old&&Math.abs(old.width-f.width)<.5&&Math.abs(old.height-f.height)<.5&&Math.abs(old.safeL-f.safeL)<.5&&Math.abs(old.safeR-f.safeR)<.5&&old.landscape===f.landscape)return;
+ // Rotating from portrait starts the full-width landscape board. Rotating
+ // back restores the useful complete-board view; manual zoom remains intact.
+ if(old&&old.landscape!==f.landscape){if(f.landscape&&camera.mode==='overview'){fillLandscape();return}if(!f.landscape&&camera.mode==='fill'){fitBoard(false);return}}
+ let worldX=old?(old.safeCenter-camera.x)/camera.scale:500,worldY=old?(old.height/2-camera.y)/camera.scale:500;
  const mode=camera.mode||'overview',relative=camera.scale/Math.max(camera.fit,.01);
  camera.fit=fitScale(f);camera.frame=f;
  if(mode==='overview')camera.scale=camera.fit;
  else if(mode==='fill')camera.scale=coverScale();
  else camera.scale=Math.max(camera.fit,Math.min(maxCameraScale(),camera.fit*relative));
- camera.x=f.width/2-worldX*camera.scale;camera.y=f.height/2-worldY*camera.scale;applyCamera();
+ camera.x=f.safeCenter-worldX*camera.scale;camera.y=f.height/2-worldY*camera.scale;
+ if(mode==='fill')focusTile(current()?.pos??0,false);else applyCamera();
 }
 function initSafeViewport(){
  let frame=0;
@@ -672,11 +688,28 @@ function initSafeViewport(){
  window.addEventListener('resize',resize,{passive:true});
  window.addEventListener('orientationchange',resize,{passive:true});
  window.visualViewport?.addEventListener('resize',resize,{passive:true});
- if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(resize);observer.observe($('stage'))}
+ if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(resize);observer.observe($('stage'));observer.observe($('stageSafe'))}
 }
-function toggleBoardView(){if(camera.scale>camera.fit*1.08){fitBoard(false);notify('完整棋盤 · 四角均可查看')}else{fillLandscape();notify('安全填滿 · 滑動查看棋盤')}}
+function toggleBoardView(){if(camera.scale>camera.fit*1.08){fitBoard(false);notify('完整棋盤 · 四角均可查看')}else{fillLandscape();notify('全幅棋盤 · 滑動查看四邊')}}
 function zoomAt(mult,x,y){let r=$('stage').getBoundingClientRect();if(x===undefined)x=r.width/2;if(y===undefined)y=r.height/2;let old=camera.scale,newS=Math.max(camera.fit,Math.min(maxCameraScale(),old*mult));if(newS===old)return;let wx=(x-camera.x)/old,wy=(y-camera.y)/old;camera.scale=newS;camera.mode=newS<=camera.fit*1.08?'overview':'manual';camera.x=x-wx*newS;camera.y=y-wy*newS;applyCamera()}
-function focusTile(i,forceZoom){let el=$('tile'+i),r=$('stage').getBoundingClientRect();if(!el)return;let x=el.offsetLeft+el.offsetWidth/2,y=el.offsetTop+el.offsetHeight/2;if(forceZoom&&camera.scale<camera.fit*1.5){camera.scale=Math.min(maxCameraScale(),camera.fit*1.65);camera.mode='manual'}camera.x=r.width/2-x*camera.scale;camera.y=r.height/2-y*camera.scale;applyCamera()}
+function focusTile(i,forceZoom){
+ const el=$('tile'+i),f=stageFrame();if(!el)return;
+ const x=el.offsetLeft+el.offsetWidth/2,y=el.offsetTop+el.offsetHeight/2;
+ if(forceZoom&&camera.scale<camera.fit*1.5){camera.scale=Math.min(maxCameraScale(),camera.fit*1.65);camera.mode='manual'}
+ const scale=camera.scale,size=1000*scale;
+ if(camera.mode==='fill'&&size<=f.width+1){
+  // At normal full-width zoom, keep both screen edges filled. Only nudge
+  // when the active tile's central label would reach a notch/rounded corner.
+  let newX=(f.width-size)/2;
+  const labelRange=Math.min(22,el.offsetWidth*scale*.24);
+  const minX=f.safeL+labelRange,maxX=f.width-f.safeR-labelRange;
+  const screenX=x*scale+newX;
+  if(screenX<minX)newX+=minX-screenX;
+  else if(screenX>maxX)newX-=screenX-maxX;
+  camera.x=newX;
+ }else camera.x=f.safeCenter-x*scale;
+ camera.y=f.height/2-y*scale;applyCamera();
+}
 function pointerPos(e){let r=$('stage').getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}}
 function initPointer(){let stage=$('stage');stage.addEventListener('pointerdown',e=>{if(e.button!==0)return;let q=pointerPos(e);pointerMap.set(e.pointerId,q);if(pointerMap.size===1)drag={id:e.pointerId,x:q.x,y:q.y,startX:camera.x,startY:camera.y,moved:false};if(pointerMap.size===2){let [a,b]=[...pointerMap.values()];pinch={dist:Math.hypot(b.x-a.x,b.y-a.y),scale:camera.scale,worldX:((a.x+b.x)/2-camera.x)/camera.scale,worldY:((a.y+b.y)/2-camera.y)/camera.scale};preventClickUntil=Date.now()+500;drag=null;for(const id of pointerMap.keys()){try{stage.setPointerCapture(id)}catch(_){}}}});
 stage.addEventListener('pointermove',e=>{if(!pointerMap.has(e.pointerId))return;let q=pointerPos(e);pointerMap.set(e.pointerId,q);if(pointerMap.size===2&&pinch){let[a,b]=[...pointerMap.values()],d=Math.hypot(b.x-a.x,b.y-a.y),newS=Math.max(camera.fit,Math.min(maxCameraScale(),pinch.scale*d/pinch.dist));camera.scale=newS;camera.mode=newS<=camera.fit*1.08?'overview':'manual';camera.x=(a.x+b.x)/2-pinch.worldX*newS;camera.y=(a.y+b.y)/2-pinch.worldY*newS;applyCamera();preventClickUntil=Date.now()+400}else if(drag&&drag.id===e.pointerId){let dx=q.x-drag.x,dy=q.y-drag.y;if(Math.hypot(dx,dy)>5||drag.moved){drag.moved=true;try{stage.setPointerCapture(e.pointerId)}catch(_){}camera.x=drag.startX+dx;camera.y=drag.startY+dy;applyCamera();preventClickUntil=Date.now()+180}}});function release(e){if(!pointerMap.has(e.pointerId))return;let wasMoved=drag?.moved||pinch;pointerMap.delete(e.pointerId);if(wasMoved)preventClickUntil=Date.now()+200;pinch=null;drag=null;if(pointerMap.size===1){let[id,q]=[...pointerMap.entries()][0];drag={id,x:q.x,y:q.y,startX:camera.x,startY:camera.y,moved:true}}}
