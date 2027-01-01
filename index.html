@@ -2,7 +2,7 @@
 <html lang="zh-Hant-HK">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#143c3b"><title>港都置業 V1.5｜香港物業桌遊</title>
+<meta name="theme-color" content="#143c3b"><title>港都置業 V1.6｜香港物業桌遊</title>
 <style>
 :root{--ink:#172e36;--cream:#fbf3d8;--paper:#f4e9cf;--mint:#cde3cd;--green:#153e3d;--green2:#205650;--red:#b54531;--gold:#d2aa52;--shadow:0 4px 10px #071f2238;--line:#203b3d;--barH:52px;--footH:118px;font-family:"Noto Serif TC","PMingLiU","Songti TC","Microsoft JhengHei",serif;color:var(--ink)}
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--green);overscroll-behavior:none}button,input,select{font:inherit}button{cursor:pointer;color:inherit;touch-action:manipulation}button:disabled{cursor:default;opacity:.55}button:focus-visible{outline:3px solid #e29a43;outline-offset:2px}.app{height:100dvh;display:grid;grid-template-rows:var(--barH) 1fr var(--footH);position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#347568 0%,#164441 48%,#123633 100%)}.app:before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(42deg,transparent 0 5px,#ffffff05 5px 6px,transparent 6px 11px);opacity:.36}
@@ -216,6 +216,96 @@
 .unassigned-token{display:grid;place-items:center;width:28px;height:28px;flex:none;font-size:16px;font-weight:900;border:1px dashed #b1a471;border-bottom:3px solid var(--pc);border-radius:4px;color:#8c815c;background:#f3ead0}
 .unassigned-name-token{background:radial-gradient(ellipse,#fff8e2,#e7dbb8);border:1px dashed #ac9c78;border-bottom:3px solid var(--pc)}
 @media(max-height:520px) and (orientation:landscape){.unassigned-token{width:22px;height:22px;font-size:12px}}
+/* V1.6 — hardware-safe screen frame (iPhone notch, rounded corners, Home indicator).
+   The game occupies the safe frame, not the physical edge of the display.
+   Cards can still rise out of the footer, but cannot draw into unsafe margins. */
+:root{
+ --safe-top:env(safe-area-inset-top,0px);
+ --safe-right:env(safe-area-inset-right,0px);
+ --safe-bottom:env(safe-area-inset-bottom,0px);
+ --safe-left:env(safe-area-inset-left,0px);
+ --board-gutter:0px;
+}
+html{height:100%;width:100%;background:#103936}
+body{position:relative;height:100vh;height:100dvh;width:100%;background:#103936}
+.app{
+ position:absolute;
+ inset:var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+ width:auto;height:auto;margin:0;min-width:0;min-height:0;
+ grid-template-rows:var(--barH) minmax(0,1fr) var(--footH);
+ overflow:hidden;
+}
+.topbar,.stage,.footer{min-width:0;min-height:0}
+.stage{width:100%;height:100%}
+.overlay{padding:8px;overflow:hidden}
+.modal{max-width:min(100%,520px);max-height:100%;min-height:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.modal.wide{max-width:min(100%,790px)}
+.modal.setup{max-width:min(100%,880px);max-height:100%}
+.compact-turn{display:none}
+.asset-fx{left:0;top:0}
+@media(max-width:1100px) and (max-height:600px) and (orientation:landscape){
+ :root{
+  /* A short optical buffer protects corners even if an embedded browser reports zero. */
+  --safe-left:max(13px,calc(env(safe-area-inset-left,0px) + 5px));
+  --safe-right:max(13px,calc(env(safe-area-inset-right,0px) + 5px));
+  --safe-top:max(6px,calc(env(safe-area-inset-top,0px) + 4px));
+  --safe-bottom:max(9px,calc(env(safe-area-inset-bottom,0px) + 5px));
+  --board-gutter:5px;
+  --barH:52px;
+ }
+ .app{border-radius:7px}
+ .topbar{
+  display:grid;grid-template-columns:auto auto auto minmax(0,1fr) auto;
+  grid-template-rows:minmax(0,1fr) 14px;
+  column-gap:5px;row-gap:0;padding:3px 5px 2px;
+ }
+ .topbar .brand{gap:3px}
+ .topbar .brand-mark{display:none}
+ .topbar .brand strong{font-size:14px;letter-spacing:.35px}
+ .topbar .round{min-width:31px;padding:1px 4px}
+ .topbar .round-btn,.topbar .zoom-btn{width:30px;height:30px;font-size:18px}
+ .topbar .zoom-tools{gap:4px}
+ .topbar .players{height:100%;min-height:0;min-width:0;gap:4px}
+ .topbar .player{min-width:66px;max-height:100%;padding:2px 4px;gap:3px}
+ .topbar .player .avatar{width:21px;height:21px}
+ .topbar .player .pname,.topbar .player .money{font-size:10px;line-height:1.05}
+ .compact-turn{display:block;grid-column:1/-1;min-width:0;text-align:center;
+  color:#244843;font-size:10px;line-height:14px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  background:#efead0;border-radius:3px;letter-spacing:.15px
+ }
+ /* No floating labels over the board's edge properties on compact screens. */
+ .stage .turn-float,.stage .log-float{display:none}
+ .footer{padding-left:4px;padding-right:4px}
+ .dice-area{width:clamp(72px,11vw,88px);padding-bottom:5px}
+ #rollBtn{min-height:25px}
+ .hand-list{padding-inline:clamp(16px,2.7vw,28px)}
+ .bills{padding-inline:5px}
+ .overlay{padding:5px}
+ .modal,.modal.setup{max-height:100%}
+ .toast{max-width:94%}
+}
+@media(max-width:600px) and (orientation:portrait){
+ :root{
+  --safe-left:max(5px,env(safe-area-inset-left,0px));
+  --safe-right:max(5px,env(safe-area-inset-right,0px));
+  --safe-top:max(5px,calc(env(safe-area-inset-top,0px) + 3px));
+  --safe-bottom:max(8px,calc(env(safe-area-inset-bottom,0px) + 4px));
+  --board-gutter:4px;
+ }
+ .app{border-radius:5px}
+ .overlay{padding:5px}
+ .modal,.modal.setup{max-height:100%}
+ .toast{max-width:94%}
+}
+@media(max-height:360px) and (orientation:landscape){
+ :root{--barH:46px;--footH:clamp(58px,18.6dvh,67px)}
+ .topbar{grid-template-rows:minmax(0,1fr) 12px;padding-top:2px}
+ .topbar .round-btn,.topbar .zoom-btn{width:27px;height:27px;font-size:16px}
+ .compact-turn{line-height:12px;font-size:9px}
+ #rollBtn{min-height:22px;padding:3px 5px}
+ .dice-area{padding-bottom:3px}
+}
+
 </style>
 </head>
 <body>
@@ -226,6 +316,7 @@
 <div class="round"><small>回合</small><b id="roundNum">01</b></div>
 <div class="players" id="players" aria-label="玩家資金"></div>
 <div class="zoom-tools"><button class="zoom-btn" id="zoomOut" aria-label="縮小棋盤" title="縮小">−</button><button class="zoom-btn" id="zoomIn" aria-label="放大棋盤" title="放大">+</button><button class="zoom-btn" id="recenter" aria-label="完整棋盤" title="完整棋盤（定位棋子可從選單操作）">⌖</button></div>
+<div class="compact-turn" id="compactTurn" aria-hidden="true">等待開始遊戲</div>
 </header>
 <main class="stage" id="stage" aria-label="可滑動及縮放的棋盤">
 <div class="board" id="board" aria-label="40 格香港物業棋盤"></div>
@@ -270,7 +361,7 @@ const SURPRISE_CARDS=[
 {title:'節日消費',text:'與好友慶祝節日，支付費用。',delta:-1000,icon:'✺'},{title:'市場新機遇',text:'獲得商戶宣傳獎勵。',delta:2600,icon:'★'}];
 const GOLD_PRICE=1000,SAVE_KEY='harbourEstateV1',defaultNames=['玩家 1','阿樂','阿強','阿雯','阿俊','阿欣'];
 let game=null, phase='setup', busy=false, modalKind='', modalClose=null, timerAI=null,lastCard=null, pendingTile=null,toastTimer=null;
-let camera={scale:1,fit:1,x:0,y:0,moved:false},pointerMap=new Map(),drag=null,pinch=null,preventClickUntil=0,boardReady=false;
+let camera={scale:1,fit:1,x:0,y:0,moved:false,mode:'overview',frame:null},pointerMap=new Map(),drag=null,pinch=null,preventClickUntil=0,boardReady=false;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)), rand=(n)=>Math.floor(Math.random()*n), shuffle=arr=>{let a=arr.slice();for(let i=a.length-1;i>0;i--){let j=rand(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
 const current=()=>game?.players[game.turn], entity=i=>game?.holdings[i]||null, activeCount=()=>game.players.filter(p=>!p.broke).length;
 function notify(s){$('toast').textContent=s;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),2200)}
@@ -441,7 +532,7 @@ function initAssetInteraction(){
 }
 function flyAsset(el,from,to){
   if(!from||!to||!el.animate||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-  const clampX=x=>Math.max(45,Math.min(innerWidth-45,x)),clampY=y=>Math.max(40,Math.min(innerHeight-35,y));
+  const safe=$('app').getBoundingClientRect();const clampX=x=>Math.max(safe.left+45,Math.min(safe.right-45,x)),clampY=y=>Math.max(safe.top+40,Math.min(safe.bottom-35,y));
   const xy=r=>[clampX(r.left+r.width/2),clampY(r.top+r.height/2)];
   let [x,y]=xy(from),[tx,ty]=xy(to);
   document.body.appendChild(el);let w=el.offsetWidth/2,h=el.offsetHeight/2;
@@ -461,7 +552,7 @@ function animateDeed(i){
 function renderLogs(){if(!game)return;$('logFloat').innerHTML=game.logs.slice(0,4).map(l=>'<div class="log-line">'+esc(l.t)+'</div>').join('')}
 function die(el,num){let positions={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};el.innerHTML=Array.from({length:9},(_,i)=>'<span class="pip '+(positions[num].includes(i)?'on':'')+'"></span>').join('')}
 function renderDice(){die($('die1'),game?.dice?.[0]||1);die($('die2'),game?.dice?.[1]||1)}
-function renderTurn(){let p=current();if(!p)return;$('turnKicker').textContent=p.ai?'電腦玩家':'目前回合';$('turnName').textContent=p.name+(p.ai?'（電腦）':'');let texts={roll:'輪到你擲骰子。可先管理資產。',moving:'棋子移動中…',decision:'等待處理物業交易。',resolving:'處理交易及事件…',end:'本回合已完成，可管理資產或交棒。',gameover:'遊戲結束。',setup:'等待開始'};$('turnInfo').textContent=p.ai&&phase==='roll'?'正在思考…':texts[phase]||'';let btn=$('rollBtn');btn.classList.toggle('end',phase==='end');btn.textContent=phase==='end'?'完成回合 →':phase==='moving'?'擲骰中…':phase==='decision'?'處理物業':phase==='resolving'?'處理中…':phase==='gameover'?'遊戲結束':'擲骰子';btn.disabled=p.ai||busy||!['roll','end','decision'].includes(phase);$('exchangeBtn').disabled=p.ai||busy||!['roll','end'].includes(phase)}
+function renderTurn(){let p=current();if(!p)return;$('turnKicker').textContent=p.ai?'電腦玩家':'目前回合';$('turnName').textContent=p.name+(p.ai?'（電腦）':'');let texts={roll:'輪到你擲骰子。可先管理資產。',moving:'棋子移動中…',decision:'等待處理物業交易。',resolving:'處理交易及事件…',end:'本回合已完成，可管理資產或交棒。',gameover:'遊戲結束。',setup:'等待開始'};$('turnInfo').textContent=p.ai&&phase==='roll'?'正在思考…':texts[phase]||'';$('compactTurn').textContent=p.name+(p.ai?'（電腦）':'')+' · '+$('turnInfo').textContent;let btn=$('rollBtn');btn.classList.toggle('end',phase==='end');btn.textContent=phase==='end'?'完成回合 →':phase==='moving'?'擲骰中…':phase==='decision'?'處理物業':phase==='resolving'?'處理中…':phase==='gameover'?'遊戲結束':'擲骰子';btn.disabled=p.ai||busy||!['roll','end','decision'].includes(phase);$('exchangeBtn').disabled=p.ai||busy||!['roll','end'].includes(phase)}
 function renderAll(){renderBoard();renderPlayers();renderCash();renderHand();renderDice();renderTurn();renderLogs()}
 function showModal(html,kind='info',wide=false,onClose=null,canClose=true){setAssetHover(null);modalKind=kind;modalClose=onClose;let m=$('modal');m.className='modal'+(wide?' wide':'')+(kind==='setup'?' setup':'');m.innerHTML=(canClose?'<button class="modal-close" id="modalClose" aria-label="關閉">×</button>':'')+html;$('overlay').hidden=false;let close=$('modalClose');if(close)close.onclick=()=>closeModal();m.scrollTop=0}
 function closeModal(){let fn=modalClose;modalKind='';modalClose=null;$('overlay').hidden=true;if(fn)fn()}
@@ -531,20 +622,65 @@ function endTurn(){if(!game||phase!=='end'||busy)return;clearTimeout(timerAI);le
 function scheduleAI(){clearTimeout(timerAI);if(!game||!current()?.ai||busy||!['roll','end'].includes(phase))return;timerAI=setTimeout(()=>{if(!$('overlay').hidden){scheduleAI();return}if(phase==='roll')roll();else if(phase==='end'){let p=current();if(p.cash>42000&&p.gold<3&&rand(3)===0){p.cash-=1000;p.gold++;log(p.name+' 買入 1 枚金幣');renderAll()}endTurn()}},phase==='roll'?850:850)}
 function finish(){clearTimeout(timerAI);phase='gameover';busy=false;log('遊戲結束！以總資產計算排名。');renderAll();save();showWinner()}
 function rollButton(){if(!game||current()?.ai||busy)return;if(phase==='roll')roll();else if(phase==='end')endTurn();else if(phase==='decision'&&pendingTile!==null)notify('請先完成購買決定')}
-function coverScale(){const r=$('stage').getBoundingClientRect();return Math.max(r.width/1000,r.height/1000)}
+/* Camera bounds use the measured safe stage, never the physical screen. */
+function stageFrame(){
+ const el=$('stage'),r=el.getBoundingClientRect();
+ let gutter=parseFloat(getComputedStyle(el).getPropertyValue('--board-gutter'))||0;
+ gutter=Math.max(0,Math.min(gutter,(Math.min(r.width,r.height)-16)/2));
+ return {width:r.width,height:r.height,gutter,innerW:Math.max(1,r.width-2*gutter),innerH:Math.max(1,r.height-2*gutter)};
+}
+function coverScale(){const f=stageFrame();return Math.max(f.innerW/1000,f.innerH/1000)}
 function maxCameraScale(){return Math.max(camera.fit*3.2,1.5,coverScale()*1.65)}
-function clampCamera(){let rect=$('stage').getBoundingClientRect(),size=1000*camera.scale;if(size<=rect.width)camera.x=(rect.width-size)/2;else camera.x=Math.max(rect.width-size,Math.min(0,camera.x));if(size<=rect.height)camera.y=(rect.height-size)/2;else camera.y=Math.max(rect.height-size,Math.min(0,camera.y))}
-function applyCamera(){clampCamera();$('board').classList.toggle('following-token',phase==='moving'&&pointerMap.size===0);$('board').style.transform='translate('+camera.x+'px,'+camera.y+'px) scale('+camera.scale+')';$('stage').classList.toggle('zoomed',camera.scale>camera.fit*1.15);$('zoomOut').disabled=camera.scale<=camera.fit*.99;$('zoomIn').disabled=camera.scale>=maxCameraScale()-.01;let full=camera.scale<=camera.fit*1.08;let b=$('recenter');b.title=full?'填滿橫屏':'縮小至完整棋盤';b.setAttribute('aria-label',b.title);b.textContent=full?'⛶':'⌖'}
-function fitBoard(keep=false){let r=$('stage').getBoundingClientRect();camera.fit=Math.min((r.width-14)/1000,(r.height-14)/1000);if(camera.fit<=0)camera.fit=.3;if(!keep){camera.scale=camera.fit;camera.x=(r.width-1000*camera.scale)/2;camera.y=(r.height-1000*camera.scale)/2}else{camera.scale=Math.max(camera.fit,Math.min(camera.scale,maxCameraScale()))}applyCamera()}
-function fillLandscape(){const r=$('stage').getBoundingClientRect();camera.scale=coverScale();camera.x=(r.width-1000*camera.scale)/2;camera.y=(r.height-1000*camera.scale)/2;focusTile(current()?.pos??0,false);applyCamera()}
-function initialCamera(){if(window.innerWidth>window.innerHeight||$('stage').getBoundingClientRect().width>$('stage').getBoundingClientRect().height){fillLandscape()}}
-function toggleBoardView(){if(camera.scale>camera.fit*1.08){fitBoard(false);notify('完整棋盤 · 可點擊定位鍵返回填滿模式')}else{fillLandscape();notify('已填滿橫屏 · 滑動查看棋盤')}}
-function zoomAt(mult,x,y){let r=$('stage').getBoundingClientRect();if(x===undefined)x=r.width/2;if(y===undefined)y=r.height/2;let old=camera.scale,newS=Math.max(camera.fit,Math.min(maxCameraScale(),old*mult));if(newS===old)return;let wx=(x-camera.x)/old,wy=(y-camera.y)/old;camera.scale=newS;camera.x=x-wx*newS;camera.y=y-wy*newS;applyCamera()}
-function focusTile(i,forceZoom){let el=$('tile'+i),r=$('stage').getBoundingClientRect();if(!el)return;let x=el.offsetLeft+el.offsetWidth/2,y=el.offsetTop+el.offsetHeight/2;if(forceZoom&&camera.scale<camera.fit*1.5)camera.scale=Math.min(maxCameraScale(),camera.fit*1.65);camera.x=r.width/2-x*camera.scale;camera.y=r.height/2-y*camera.scale;applyCamera()}
+function clampCamera(){
+ const f=stageFrame(),size=1000*camera.scale,g=f.gutter;
+ if(size<=f.innerW)camera.x=(f.width-size)/2;else camera.x=Math.max(f.width-g-size,Math.min(g,camera.x));
+ if(size<=f.innerH)camera.y=(f.height-size)/2;else camera.y=Math.max(f.height-g-size,Math.min(g,camera.y));
+}
+function applyCamera(){
+ clampCamera();$('board').classList.toggle('following-token',phase==='moving'&&pointerMap.size===0);$('board').style.transform='translate('+camera.x+'px,'+camera.y+'px) scale('+camera.scale+')';
+ $('stage').classList.toggle('zoomed',camera.scale>camera.fit*1.15);$('zoomOut').disabled=camera.scale<=camera.fit*.99;$('zoomIn').disabled=camera.scale>=maxCameraScale()-.01;
+ let full=camera.scale<=camera.fit*1.08,b=$('recenter');b.title=full?'填滿安全棋盤視窗':'查看完整四角棋盤';b.setAttribute('aria-label',b.title);b.textContent=full?'⛶':'⌖';
+}
+function fitScale(f){return Math.max(.01,Math.min((f.innerW-10)/1000,(f.innerH-10)/1000))}
+function fitBoard(keep=false){
+ const f=stageFrame();camera.fit=fitScale(f);
+ if(!keep){camera.scale=camera.fit;camera.x=(f.width-1000*camera.scale)/2;camera.y=(f.height-1000*camera.scale)/2;camera.mode='overview'}
+ else camera.scale=Math.max(camera.fit,Math.min(camera.scale,maxCameraScale()));
+ camera.frame=f;applyCamera();
+}
+function fillLandscape(){
+ const f=stageFrame();camera.fit=fitScale(f);camera.scale=coverScale();camera.x=(f.width-1000*camera.scale)/2;camera.y=(f.height-1000*camera.scale)/2;
+ camera.mode='fill';camera.frame=f;focusTile(current()?.pos??0,false);applyCamera();
+}
+function initialCamera(){
+ if(window.innerWidth>window.innerHeight||$('stage').getBoundingClientRect().width>$('stage').getBoundingClientRect().height)fillLandscape();
+}
+function refreshSafeCamera(){
+ const f=stageFrame(),old=camera.frame;if(f.width<16||f.height<16)return;
+ if(old&&Math.abs(old.width-f.width)<.5&&Math.abs(old.height-f.height)<.5&&old.gutter===f.gutter)return;
+ let worldX=old?(old.width/2-camera.x)/camera.scale:500,worldY=old?(old.height/2-camera.y)/camera.scale:500;
+ const mode=camera.mode||'overview',relative=camera.scale/Math.max(camera.fit,.01);
+ camera.fit=fitScale(f);camera.frame=f;
+ if(mode==='overview')camera.scale=camera.fit;
+ else if(mode==='fill')camera.scale=coverScale();
+ else camera.scale=Math.max(camera.fit,Math.min(maxCameraScale(),camera.fit*relative));
+ camera.x=f.width/2-worldX*camera.scale;camera.y=f.height/2-worldY*camera.scale;applyCamera();
+}
+function initSafeViewport(){
+ let frame=0;
+ const resize=()=>{if(frame)cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{frame=0;refreshSafeCamera()})};
+ window.addEventListener('resize',resize,{passive:true});
+ window.addEventListener('orientationchange',resize,{passive:true});
+ window.visualViewport?.addEventListener('resize',resize,{passive:true});
+ if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(resize);observer.observe($('stage'))}
+}
+function toggleBoardView(){if(camera.scale>camera.fit*1.08){fitBoard(false);notify('完整棋盤 · 四角均可查看')}else{fillLandscape();notify('安全填滿 · 滑動查看棋盤')}}
+function zoomAt(mult,x,y){let r=$('stage').getBoundingClientRect();if(x===undefined)x=r.width/2;if(y===undefined)y=r.height/2;let old=camera.scale,newS=Math.max(camera.fit,Math.min(maxCameraScale(),old*mult));if(newS===old)return;let wx=(x-camera.x)/old,wy=(y-camera.y)/old;camera.scale=newS;camera.mode=newS<=camera.fit*1.08?'overview':'manual';camera.x=x-wx*newS;camera.y=y-wy*newS;applyCamera()}
+function focusTile(i,forceZoom){let el=$('tile'+i),r=$('stage').getBoundingClientRect();if(!el)return;let x=el.offsetLeft+el.offsetWidth/2,y=el.offsetTop+el.offsetHeight/2;if(forceZoom&&camera.scale<camera.fit*1.5){camera.scale=Math.min(maxCameraScale(),camera.fit*1.65);camera.mode='manual'}camera.x=r.width/2-x*camera.scale;camera.y=r.height/2-y*camera.scale;applyCamera()}
 function pointerPos(e){let r=$('stage').getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}}
 function initPointer(){let stage=$('stage');stage.addEventListener('pointerdown',e=>{if(e.button!==0)return;let q=pointerPos(e);pointerMap.set(e.pointerId,q);if(pointerMap.size===1)drag={id:e.pointerId,x:q.x,y:q.y,startX:camera.x,startY:camera.y,moved:false};if(pointerMap.size===2){let [a,b]=[...pointerMap.values()];pinch={dist:Math.hypot(b.x-a.x,b.y-a.y),scale:camera.scale,worldX:((a.x+b.x)/2-camera.x)/camera.scale,worldY:((a.y+b.y)/2-camera.y)/camera.scale};preventClickUntil=Date.now()+500;drag=null;for(const id of pointerMap.keys()){try{stage.setPointerCapture(id)}catch(_){}}}});
-stage.addEventListener('pointermove',e=>{if(!pointerMap.has(e.pointerId))return;let q=pointerPos(e);pointerMap.set(e.pointerId,q);if(pointerMap.size===2&&pinch){let[a,b]=[...pointerMap.values()],d=Math.hypot(b.x-a.x,b.y-a.y),newS=Math.max(camera.fit,Math.min(maxCameraScale(),pinch.scale*d/pinch.dist));camera.scale=newS;camera.x=(a.x+b.x)/2-pinch.worldX*newS;camera.y=(a.y+b.y)/2-pinch.worldY*newS;applyCamera();preventClickUntil=Date.now()+400}else if(drag&&drag.id===e.pointerId){let dx=q.x-drag.x,dy=q.y-drag.y;if(Math.hypot(dx,dy)>5||drag.moved){drag.moved=true;try{stage.setPointerCapture(e.pointerId)}catch(_){}camera.x=drag.startX+dx;camera.y=drag.startY+dy;applyCamera();preventClickUntil=Date.now()+180}}});function release(e){if(!pointerMap.has(e.pointerId))return;let wasMoved=drag?.moved||pinch;pointerMap.delete(e.pointerId);if(wasMoved)preventClickUntil=Date.now()+200;pinch=null;drag=null;if(pointerMap.size===1){let[id,q]=[...pointerMap.entries()][0];drag={id,x:q.x,y:q.y,startX:camera.x,startY:camera.y,moved:true}}}
-stage.addEventListener('pointerup',release);stage.addEventListener('pointercancel',release);stage.addEventListener('wheel',e=>{e.preventDefault();let q=pointerPos(e);zoomAt(e.deltaY>0?.88:1.14,q.x,q.y)},{passive:false});stage.addEventListener('dblclick',e=>{let q=pointerPos(e);if(camera.scale>camera.fit*1.8)fitBoard(false);else zoomAt(1.5,q.x,q.y)});window.addEventListener('resize',()=>{fitBoard(false);initialCamera()})}
+stage.addEventListener('pointermove',e=>{if(!pointerMap.has(e.pointerId))return;let q=pointerPos(e);pointerMap.set(e.pointerId,q);if(pointerMap.size===2&&pinch){let[a,b]=[...pointerMap.values()],d=Math.hypot(b.x-a.x,b.y-a.y),newS=Math.max(camera.fit,Math.min(maxCameraScale(),pinch.scale*d/pinch.dist));camera.scale=newS;camera.mode=newS<=camera.fit*1.08?'overview':'manual';camera.x=(a.x+b.x)/2-pinch.worldX*newS;camera.y=(a.y+b.y)/2-pinch.worldY*newS;applyCamera();preventClickUntil=Date.now()+400}else if(drag&&drag.id===e.pointerId){let dx=q.x-drag.x,dy=q.y-drag.y;if(Math.hypot(dx,dy)>5||drag.moved){drag.moved=true;try{stage.setPointerCapture(e.pointerId)}catch(_){}camera.x=drag.startX+dx;camera.y=drag.startY+dy;applyCamera();preventClickUntil=Date.now()+180}}});function release(e){if(!pointerMap.has(e.pointerId))return;let wasMoved=drag?.moved||pinch;pointerMap.delete(e.pointerId);if(wasMoved)preventClickUntil=Date.now()+200;pinch=null;drag=null;if(pointerMap.size===1){let[id,q]=[...pointerMap.entries()][0];drag={id,x:q.x,y:q.y,startX:camera.x,startY:camera.y,moved:true}}}
+stage.addEventListener('pointerup',release);stage.addEventListener('pointercancel',release);stage.addEventListener('wheel',e=>{e.preventDefault();let q=pointerPos(e);zoomAt(e.deltaY>0?.88:1.14,q.x,q.y)},{passive:false});stage.addEventListener('dblclick',e=>{let q=pointerPos(e);if(camera.scale>camera.fit*1.8)fitBoard(false);else zoomAt(1.5,q.x,q.y)});initSafeViewport()}
 $('rollBtn').onclick=rollButton;$('menuBtn').onclick=()=>{if(phase==='moving'||phase==='decision'||phase==='resolving'){notify('請先完成目前行動');return}showMenu()};$('zoomOut').onclick=()=>zoomAt(.78);$('zoomIn').onclick=()=>zoomAt(1.28);$('recenter').onclick=toggleBoardView;$('recenter').oncontextmenu=e=>{e.preventDefault();if(current())focusTile(current().pos,true)};$('exchangeBtn').onclick=showExchange;$('handToggle').onclick=()=>{if(isAssetAccessible())showAssets(game.turn)};$('overlay').addEventListener('click',e=>{if(e.target===$('overlay')&&$('modalClose'))closeModal()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('overlay').hidden&&$('modalClose'))closeModal();else if(e.code==='Space'&&$('overlay').hidden&&!e.target.matches('input,select,button')){e.preventDefault();rollButton()}});
 function boot(){boardInit();initPointer();initAssetInteraction();fitBoard(false);initialCamera();die($('die1'),1);die($('die2'),1);chooseSetup();setTimeout(()=>{$('stageHint').style.opacity='0'},12000)}boot();
 </script>
