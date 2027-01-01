@@ -2,7 +2,7 @@
 <html lang="zh-Hant-HK">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#143c3b"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><title>港都置業 V1.7｜香港物業桌遊</title>
+<meta name="theme-color" content="#143c3b"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><title>港都置業 V1.8｜香港物業桌遊</title>
 <style>
 :root{--ink:#172e36;--cream:#fbf3d8;--paper:#f4e9cf;--mint:#cde3cd;--green:#153e3d;--green2:#205650;--red:#b54531;--gold:#d2aa52;--shadow:0 4px 10px #071f2238;--line:#203b3d;--barH:52px;--footH:118px;font-family:"Noto Serif TC","PMingLiU","Songti TC","Microsoft JhengHei",serif;color:var(--ink)}
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--green);overscroll-behavior:none}button,input,select{font:inherit}button{cursor:pointer;color:inherit;touch-action:manipulation}button:disabled{cursor:default;opacity:.55}button:focus-visible{outline:3px solid #e29a43;outline-offset:2px}.app{height:100dvh;display:grid;grid-template-rows:var(--barH) 1fr var(--footH);position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#347568 0%,#164441 48%,#123633 100%)}.app:before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(42deg,transparent 0 5px,#ffffff05 5px 6px,transparent 6px 11px);opacity:.36}
@@ -312,6 +312,40 @@ body{position:relative;height:100vh;height:100dvh;width:100%;background:#103936}
  #rollBtn{min-height:22px;padding:3px 5px}
  .dice-area{padding-bottom:3px}
 }
+
+/* V1.8: iPhone-specific live viewport. iPad keeps the V1.7 layout unchanged.
+   VisualViewport drives the canvas; landscape top/bottom safe values are bounded
+   to avoid stale portrait-notch padding during rotation in Safari/WebKit. */
+html.iphone-landscape{
+ --safe-top:clamp(0px,env(safe-area-inset-top,0px),6px);
+ --safe-bottom:clamp(5px,env(safe-area-inset-bottom,0px),24px);
+ --safe-left:max(7px,env(safe-area-inset-left,0px));
+ --safe-right:max(7px,env(safe-area-inset-right,0px));
+ --barH:clamp(43px,calc(var(--phone-h,100dvh) * .119),51px);
+ --footH:clamp(59px,calc(var(--phone-h,100dvh) * .18),80px);
+ overflow:hidden;overscroll-behavior:none;
+}
+html.iphone-landscape body{
+ position:fixed;inset:0;width:100%;height:100%;margin:0;overflow:hidden;overscroll-behavior:none;
+}
+html.iphone-landscape .app{
+ position:fixed;left:var(--phone-x,0px);top:var(--phone-y,0px);right:auto;bottom:auto;
+ width:var(--phone-w,100vw);height:var(--phone-h,100dvh);
+ max-width:none;max-height:none;margin:0;
+ grid-template-rows:calc(var(--barH) + var(--safe-top)) minmax(0,1fr) calc(var(--footH) + var(--safe-bottom));
+}
+html.iphone-landscape .topbar{
+ grid-template-rows:minmax(0,1fr) 12px;
+ padding:calc(2px + var(--safe-top)) calc(5px + var(--safe-right)) 1px calc(5px + var(--safe-left));
+}
+html.iphone-landscape .compact-turn{font-size:9px;line-height:12px}
+html.iphone-landscape .topbar .round-btn,html.iphone-landscape .topbar .zoom-btn{width:28px;height:28px;font-size:17px}
+html.iphone-landscape .footer{
+ padding:2px calc(4px + var(--safe-right)) var(--safe-bottom) calc(4px + var(--safe-left));
+}
+html.iphone-landscape .dice-area{padding-bottom:3px}
+html.iphone-landscape #rollBtn{min-height:23px;padding:3px 5px}
+html.iphone-landscape .stage{min-width:0;min-height:0}
 
 </style>
 </head>
@@ -633,10 +667,42 @@ function rollButton(){if(!game||current()?.ai||busy)return;if(phase==='roll')rol
 /* Camera bounds use the measured safe stage, never the physical screen. */
 /* Board covers the actual screen, while the safe probe is used for overview
    and to expose edge tiles near a hardware notch when necessary. */
+/* Only phone-sized Apple hardware (or compact touch phones) receives the
+   adaptive viewport policy. iPad and desktop camera behavior stays intact. */
+function isPhoneDevice(){
+ const ua=window.navigator?.userAgent||'',scr=window.screen;
+ if(/iPad/i.test(ua))return false;
+ if(/iPhone|iPod/i.test(ua))return true;
+ const shortSide=scr?Math.min(scr.width||9999,scr.height||9999):9999;
+ return shortSide<=520&&typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches;
+}
+function livePhoneViewport(){
+ const vv=window.visualViewport,root=document.documentElement;
+ const w=Math.max(1,window.innerWidth||root?.clientWidth||1),h=Math.max(1,window.innerHeight||root?.clientHeight||1);
+ // Use the browser's actual visible dimensions, not the device model or DPR.
+ // While the user is pinch-zooming the website itself, do not chase that zoom.
+ const reliable=vv&&Math.abs((vv.scale||1)-1)<.035&&vv.width>100&&vv.height>100;
+ return {w:reliable?vv.width:w,h:reliable?vv.height:h,
+  x:reliable?Math.max(0,vv.offsetLeft||0):0,y:reliable?Math.max(0,vv.offsetTop||0):0};
+}
+function syncPhoneViewport(){
+ const root=document.documentElement;if(!root)return false;
+ const v=livePhoneViewport(),land=isPhoneDevice()&&v.w>v.h*1.33;
+ const was=root.classList.contains('iphone-landscape');
+ root.classList.toggle('iphone-landscape',land);
+ if(!land)return was;
+ // Fractional CSS sizes in Safari can otherwise leave a one-pixel seam.
+ const vals={'--phone-w':Math.ceil(v.w)+'px','--phone-h':Math.ceil(v.h)+'px','--phone-x':Math.round(v.x)+'px','--phone-y':Math.round(v.y)+'px'};
+ let changed=was!==land;
+ for(const [key,val] of Object.entries(vals))if(root.style.getPropertyValue(key)!==val){root.style.setProperty(key,val);changed=true}
+ return changed;
+}
+function phoneLandscape(){return !!document.documentElement?.classList.contains('iphone-landscape')}
+function minPlayableScale(){return phoneLandscape()&&camera.mode!=='overview'?coverScale():camera.fit}
 function stageFrame(){
  const r=$('stage').getBoundingClientRect(),probe=$('stageSafe')?.getBoundingClientRect()||r;
  const left=Math.max(0,Math.min(r.width*.25,probe.left-r.left)),right=Math.max(0,Math.min(r.width*.25,r.right-probe.right));
- return {width:r.width,height:r.height,safeL:left,safeR:right,safeW:Math.max(1,r.width-left-right),safeCenter:(left+r.width-right)/2,landscape:window.innerWidth>window.innerHeight};
+ return {width:r.width,height:r.height,safeL:left,safeR:right,safeW:Math.max(1,r.width-left-right),safeCenter:(left+r.width-right)/2,landscape:phoneLandscape()||window.innerWidth>window.innerHeight,phone:phoneLandscape()};
 }
 function coverScale(){const f=stageFrame();return Math.max(f.width/1000,f.height/1000)}
 function maxCameraScale(){return Math.max(camera.fit*3.2,1.5,coverScale()*1.65)}
@@ -649,8 +715,9 @@ function clampCamera(){
  if(size<=f.height)camera.y=(f.height-size)/2;else camera.y=Math.max(f.height-size,Math.min(0,camera.y));
 }
 function applyCamera(){
+ if(phoneLandscape()&&camera.mode!=='overview'&&camera.scale<coverScale()){camera.scale=coverScale();camera.mode='fill'}
  clampCamera();$('board').classList.toggle('following-token',phase==='moving'&&pointerMap.size===0);$('board').style.transform='translate('+camera.x+'px,'+camera.y+'px) scale('+camera.scale+')';
- $('stage').classList.toggle('zoomed',camera.scale>camera.fit*1.15);$('zoomOut').disabled=camera.scale<=camera.fit*.99;$('zoomIn').disabled=camera.scale>=maxCameraScale()-.01;
+ $('stage').classList.toggle('zoomed',camera.scale>camera.fit*1.15);$('zoomOut').disabled=camera.scale<=minPlayableScale()*1.002;$('zoomIn').disabled=camera.scale>=maxCameraScale()-.01;
  let full=camera.scale<=camera.fit*1.08,b=$('recenter');b.title=full?'全幅棋盤':'查看完整四角棋盤';b.setAttribute('aria-label',b.title);b.textContent=full?'⛶':'⌖';
 }
 function fitScale(f){return Math.max(.01,Math.min((f.safeW-10)/1000,(f.height-10)/1000))}
@@ -665,33 +732,53 @@ function fillLandscape(){
  camera.mode='fill';camera.frame=f;focusTile(current()?.pos??0,false);applyCamera();
 }
 function initialCamera(){
- if(window.innerWidth>window.innerHeight||$('stage').getBoundingClientRect().width>$('stage').getBoundingClientRect().height)fillLandscape();
+ if(phoneLandscape()||window.innerWidth>window.innerHeight||$('stage').getBoundingClientRect().width>$('stage').getBoundingClientRect().height)fillLandscape();
 }
 function refreshSafeCamera(){
+ syncPhoneViewport();
  const f=stageFrame(),old=camera.frame;if(f.width<16||f.height<16)return;
- if(old&&Math.abs(old.width-f.width)<.5&&Math.abs(old.height-f.height)<.5&&Math.abs(old.safeL-f.safeL)<.5&&Math.abs(old.safeR-f.safeR)<.5&&old.landscape===f.landscape)return;
- // Rotating from portrait starts the full-width landscape board. Rotating
- // back restores the useful complete-board view; manual zoom remains intact.
+ const normalPhone=f.phone&&camera.mode!=='overview';
+ const underfill=normalPhone&&camera.scale<coverScale()-.002;
+ if(old&&Math.abs(old.width-f.width)<.5&&Math.abs(old.height-f.height)<.5&&Math.abs(old.safeL-f.safeL)<.5&&Math.abs(old.safeR-f.safeR)<.5&&old.landscape===f.landscape&&old.phone===f.phone&&!underfill)return;
  if(old&&old.landscape!==f.landscape){if(f.landscape&&camera.mode==='overview'){fillLandscape();return}if(!f.landscape&&camera.mode==='fill'){fitBoard(false);return}}
+ if(f.phone&&old&&!old.phone&&camera.mode!=='manual'){fillLandscape();return}
  let worldX=old?(old.safeCenter-camera.x)/camera.scale:500,worldY=old?(old.height/2-camera.y)/camera.scale:500;
  const mode=camera.mode||'overview',relative=camera.scale/Math.max(camera.fit,.01);
+ const coverRelative=old?camera.scale/(Math.max(old.width,old.height)/1000):1;
  camera.fit=fitScale(f);camera.frame=f;
  if(mode==='overview')camera.scale=camera.fit;
  else if(mode==='fill')camera.scale=coverScale();
+ else if(f.phone)camera.scale=Math.max(coverScale(),Math.min(maxCameraScale(),coverScale()*Math.max(1,coverRelative)));
  else camera.scale=Math.max(camera.fit,Math.min(maxCameraScale(),camera.fit*relative));
  camera.x=f.safeCenter-worldX*camera.scale;camera.y=f.height/2-worldY*camera.scale;
- if(mode==='fill')focusTile(current()?.pos??0,false);else applyCamera();
+ if(mode==='fill'||(f.phone&&camera.scale<=coverScale()*1.002&&mode!=='overview')){camera.mode='fill';focusTile(current()?.pos??0,false)}else applyCamera();
 }
 function initSafeViewport(){
- let frame=0;
- const resize=()=>{if(frame)cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{frame=0;refreshSafeCamera()})};
+ let frame=0,settleTimers=[];
+ const resize=()=>{syncPhoneViewport();if(frame)cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{frame=0;refreshSafeCamera()})};
+ // WebKit may report the previous portrait dimensions for multiple frames after
+ // orientation or returning from the background. Recheck once the values settle.
+ const settle=()=>{resize();settleTimers.forEach(clearTimeout);settleTimers=[80,260,650].map(ms=>setTimeout(resize,ms))};
+ syncPhoneViewport();
  window.addEventListener('resize',resize,{passive:true});
- window.addEventListener('orientationchange',resize,{passive:true});
+ window.addEventListener('orientationchange',settle,{passive:true});
+ window.addEventListener('pageshow',settle,{passive:true});
  window.visualViewport?.addEventListener('resize',resize,{passive:true});
+ window.visualViewport?.addEventListener('scroll',resize,{passive:true});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)settle()});
  if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(resize);observer.observe($('stage'));observer.observe($('stageSafe'))}
 }
-function toggleBoardView(){if(camera.scale>camera.fit*1.08){fitBoard(false);notify('完整棋盤 · 四角均可查看')}else{fillLandscape();notify('全幅棋盤 · 滑動查看四邊')}}
-function zoomAt(mult,x,y){let r=$('stage').getBoundingClientRect();if(x===undefined)x=r.width/2;if(y===undefined)y=r.height/2;let old=camera.scale,newS=Math.max(camera.fit,Math.min(maxCameraScale(),old*mult));if(newS===old)return;let wx=(x-camera.x)/old,wy=(y-camera.y)/old;camera.scale=newS;camera.mode=newS<=camera.fit*1.08?'overview':'manual';camera.x=x-wx*newS;camera.y=y-wy*newS;applyCamera()}
+function toggleBoardView(){if(phoneLandscape()&&camera.mode==='manual'){fillLandscape();notify('已返回全幅棋盤');return}if(camera.scale>camera.fit*1.08){fitBoard(false);notify('完整棋盤 · 四角均可查看')}else{fillLandscape();notify('全幅棋盤 · 滑動查看四邊')}}
+function zoomAt(mult,x,y){
+ const r=$('stage').getBoundingClientRect();
+ if(phoneLandscape()&&camera.mode==='overview'){if(mult>1)fillLandscape();return}
+ if(x===undefined)x=r.width/2;if(y===undefined)y=r.height/2;
+ const old=camera.scale,minimum=minPlayableScale(),newS=Math.max(minimum,Math.min(maxCameraScale(),old*mult));
+ if(Math.abs(newS-old)<.000001)return;
+ const wx=(x-camera.x)/old,wy=(y-camera.y)/old;camera.scale=newS;
+ if(phoneLandscape()&&newS<=coverScale()*1.002){camera.mode='fill';focusTile(current()?.pos??0,false);return}
+ camera.mode=newS<=camera.fit*1.08?'overview':'manual';camera.x=x-wx*newS;camera.y=y-wy*newS;applyCamera();
+}
 function focusTile(i,forceZoom){
  const el=$('tile'+i),f=stageFrame();if(!el)return;
  const x=el.offsetLeft+el.offsetWidth/2,y=el.offsetTop+el.offsetHeight/2;
@@ -712,10 +799,10 @@ function focusTile(i,forceZoom){
 }
 function pointerPos(e){let r=$('stage').getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}}
 function initPointer(){let stage=$('stage');stage.addEventListener('pointerdown',e=>{if(e.button!==0)return;let q=pointerPos(e);pointerMap.set(e.pointerId,q);if(pointerMap.size===1)drag={id:e.pointerId,x:q.x,y:q.y,startX:camera.x,startY:camera.y,moved:false};if(pointerMap.size===2){let [a,b]=[...pointerMap.values()];pinch={dist:Math.hypot(b.x-a.x,b.y-a.y),scale:camera.scale,worldX:((a.x+b.x)/2-camera.x)/camera.scale,worldY:((a.y+b.y)/2-camera.y)/camera.scale};preventClickUntil=Date.now()+500;drag=null;for(const id of pointerMap.keys()){try{stage.setPointerCapture(id)}catch(_){}}}});
-stage.addEventListener('pointermove',e=>{if(!pointerMap.has(e.pointerId))return;let q=pointerPos(e);pointerMap.set(e.pointerId,q);if(pointerMap.size===2&&pinch){let[a,b]=[...pointerMap.values()],d=Math.hypot(b.x-a.x,b.y-a.y),newS=Math.max(camera.fit,Math.min(maxCameraScale(),pinch.scale*d/pinch.dist));camera.scale=newS;camera.mode=newS<=camera.fit*1.08?'overview':'manual';camera.x=(a.x+b.x)/2-pinch.worldX*newS;camera.y=(a.y+b.y)/2-pinch.worldY*newS;applyCamera();preventClickUntil=Date.now()+400}else if(drag&&drag.id===e.pointerId){let dx=q.x-drag.x,dy=q.y-drag.y;if(Math.hypot(dx,dy)>5||drag.moved){drag.moved=true;try{stage.setPointerCapture(e.pointerId)}catch(_){}camera.x=drag.startX+dx;camera.y=drag.startY+dy;applyCamera();preventClickUntil=Date.now()+180}}});function release(e){if(!pointerMap.has(e.pointerId))return;let wasMoved=drag?.moved||pinch;pointerMap.delete(e.pointerId);if(wasMoved)preventClickUntil=Date.now()+200;pinch=null;drag=null;if(pointerMap.size===1){let[id,q]=[...pointerMap.entries()][0];drag={id,x:q.x,y:q.y,startX:camera.x,startY:camera.y,moved:true}}}
+stage.addEventListener('pointermove',e=>{if(!pointerMap.has(e.pointerId))return;let q=pointerPos(e);pointerMap.set(e.pointerId,q);if(pointerMap.size===2&&pinch){let[a,b]=[...pointerMap.values()],d=Math.hypot(b.x-a.x,b.y-a.y),target=pinch.scale*d/Math.max(pinch.dist,1);if(phoneLandscape()&&camera.mode==='overview'){if(target>camera.fit*1.12)fillLandscape()}else{const newS=Math.max(minPlayableScale(),Math.min(maxCameraScale(),target));camera.scale=newS;camera.mode=phoneLandscape()&&newS<=coverScale()*1.002?'fill':newS<=camera.fit*1.08?'overview':'manual';camera.x=(a.x+b.x)/2-pinch.worldX*newS;camera.y=(a.y+b.y)/2-pinch.worldY*newS;applyCamera()}preventClickUntil=Date.now()+400}else if(drag&&drag.id===e.pointerId){let dx=q.x-drag.x,dy=q.y-drag.y;if(Math.hypot(dx,dy)>5||drag.moved){drag.moved=true;try{stage.setPointerCapture(e.pointerId)}catch(_){}camera.x=drag.startX+dx;camera.y=drag.startY+dy;applyCamera();preventClickUntil=Date.now()+180}}});function release(e){if(!pointerMap.has(e.pointerId))return;let wasMoved=drag?.moved||pinch;pointerMap.delete(e.pointerId);if(wasMoved)preventClickUntil=Date.now()+200;pinch=null;drag=null;if(pointerMap.size===1){let[id,q]=[...pointerMap.entries()][0];drag={id,x:q.x,y:q.y,startX:camera.x,startY:camera.y,moved:true}}}
 stage.addEventListener('pointerup',release);stage.addEventListener('pointercancel',release);stage.addEventListener('wheel',e=>{e.preventDefault();let q=pointerPos(e);zoomAt(e.deltaY>0?.88:1.14,q.x,q.y)},{passive:false});stage.addEventListener('dblclick',e=>{let q=pointerPos(e);if(camera.scale>camera.fit*1.8)fitBoard(false);else zoomAt(1.5,q.x,q.y)});initSafeViewport()}
 $('rollBtn').onclick=rollButton;$('menuBtn').onclick=()=>{if(phase==='moving'||phase==='decision'||phase==='resolving'){notify('請先完成目前行動');return}showMenu()};$('zoomOut').onclick=()=>zoomAt(.78);$('zoomIn').onclick=()=>zoomAt(1.28);$('recenter').onclick=toggleBoardView;$('recenter').oncontextmenu=e=>{e.preventDefault();if(current())focusTile(current().pos,true)};$('exchangeBtn').onclick=showExchange;$('handToggle').onclick=()=>{if(isAssetAccessible())showAssets(game.turn)};$('overlay').addEventListener('click',e=>{if(e.target===$('overlay')&&$('modalClose'))closeModal()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('overlay').hidden&&$('modalClose'))closeModal();else if(e.code==='Space'&&$('overlay').hidden&&!e.target.matches('input,select,button')){e.preventDefault();rollButton()}});
-function boot(){boardInit();initPointer();initAssetInteraction();fitBoard(false);initialCamera();die($('die1'),1);die($('die2'),1);chooseSetup();setTimeout(()=>{$('stageHint').style.opacity='0'},12000)}boot();
+function boot(){syncPhoneViewport();boardInit();initPointer();initAssetInteraction();fitBoard(false);initialCamera();die($('die1'),1);die($('die2'),1);chooseSetup();setTimeout(()=>{$('stageHint').style.opacity='0'},12000)}boot();
 </script>
 </body>
 </html>
